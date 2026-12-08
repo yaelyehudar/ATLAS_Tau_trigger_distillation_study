@@ -1,0 +1,7 @@
+network,mean_eff,seed_std,n_seeds
+"8x4 (417 par.), normal",0.6771,0.0116,7
+"8x4 (417 par.), with teacher",0.6846,0.011,7
+"16x8 (897 par.), normal",0.6826,0.007,7
+"16x8 (897 par.), with teacher",0.6888,0.0044,7
+8x4 (417 par.): gain with teacher [%],0.7501,0.9799,7
+16x8 (897 par.): gain with teacher [%],0.6285,0.8202,7

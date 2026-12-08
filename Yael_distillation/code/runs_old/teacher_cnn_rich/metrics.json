@@ -1,0 +1,87 @@
+{
+  "name": "teacher",
+  "model": "cnn_rich",
+  "is_cnn": true,
+  "features": [
+    "core_tensors",
+    "core_physics",
+    "em2_all_cells",
+    "em2_best_3x3_fraction",
+    "em2_normalized_width"
+  ],
+  "parameters": 143201,
+  "best_epoch": 5,
+  "split_seed": 42,
+  "n_objects": 339874,
+  "data_dir": "/Users/magda/Desktop/TauTrigger/Yael_later/code/sample_data",
+  "test_global_efficiency": 0.6824020552344252,
+  "test_achieved_fpr": 0.004903193361830526,
+  "test_regions": {
+    "25-32": 0.5490196078431373,
+    "32-40": 0.7381294964028777,
+    "40-60": 0.8980537534754403,
+    "60-120": 0.9590316573556797
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.16574949356842436,
+      "val_efficiency": 0.6929940515532056,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.13582038434648444,
+      "val_efficiency": 0.6883674818241904,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1322205792366669,
+      "val_efficiency": 0.6787838730998017,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.1301424418543796,
+      "val_efficiency": 0.6857237276933246,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.12753173429023323,
+      "val_efficiency": 0.6972901520158625,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.12670154684552476,
+      "val_efficiency": 0.6847323198942499,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.12414355278438562,
+      "val_efficiency": 0.685062789160608,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.12270622294497664,
+      "val_efficiency": 0.6804362194315928,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.12155740447073997,
+      "val_efficiency": 0.6893588896232651,
+      "val_fpr": 0.004982561036372696
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.11982537888977693,
+      "val_efficiency": 0.6877065432914738,
+      "val_fpr": 0.004982561036372696
+    }
+  ]
+}

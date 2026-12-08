@@ -1,0 +1,11 @@
+{
+  "features_to_use": [
+    "core_tensors",
+    "em2_best_3x3_fraction"
+  ],
+  "seed": 42,
+  "hidden_layers": [
+    32,
+    16
+  ]
+}
