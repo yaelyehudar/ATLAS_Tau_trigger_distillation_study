@@ -10,7 +10,7 @@
   "best_epoch": 13,
   "split_seed": 42,
   "n_objects": 339874,
-  "data_dir": "/Users/user/Desktop/Distillation/Yael_distillation/code/sample_data",
+  "data_dir": "/Users/user/Documents/university/projects/Liron Barak Atlas/Codes/Yael gits/ATLAS_Tau_trigger_distillation_study/Yael_distillation/code/sample_data",
   "test_global_efficiency": 0.6973346178548491,
   "test_achieved_fpr": 0.004903193361830526,
   "test_regions": {

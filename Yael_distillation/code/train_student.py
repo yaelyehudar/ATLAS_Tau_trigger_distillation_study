@@ -73,6 +73,9 @@ def main():
     p.add_argument("--init-seed", type=int, default=42,
                    help="Seed for the network's starting weights. Try 42, 123, 456.")
     p.add_argument("--name", default=None, help="Run folder name (default built from the settings)")
+    p.add_argument("--out-dir", default="runs",
+                   help="Folder that holds the run folder (default: runs). "
+                        "Relative paths are inside this code folder, e.g. run_full_data/seed_sweep")
     args = p.parse_args()
 
     if not 0.0 <= args.alpha <= 1.0:
@@ -95,7 +98,8 @@ def main():
         name = f"{prefix}_baseline_s{args.init_seed}"
     else:
         name = f"{prefix}_from_{teacher}_a{args.alpha:g}_T{args.temperature:g}_s{args.init_seed}"
-    out = HERE / "runs" / name
+    out_dir = Path(args.out_dir)
+    out = (out_dir if out_dir.is_absolute() else HERE / out_dir) / name
     out.mkdir(parents=True, exist_ok=True)
     data_dir = args.data_dir or (HERE / "sample_data" if args.sample else default_data_dir())
     device = pick_device()

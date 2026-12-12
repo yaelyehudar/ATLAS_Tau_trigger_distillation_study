@@ -16,7 +16,7 @@
   "parameters": 417,
   "best_epoch": 14,
   "split_seed": 42,
-  "data_dir": "/Users/user/Desktop/Distillation/Yael_distillation/code/sample_data",
+  "data_dir": "/Users/user/Documents/university/projects/Liron Barak Atlas/Codes/Yael gits/ATLAS_Tau_trigger_distillation_study/Yael_distillation/code/sample_data",
   "test_global_efficiency": 0.6774245343609505,
   "test_achieved_fpr": 0.004903193361830526,
   "test_regions": {
