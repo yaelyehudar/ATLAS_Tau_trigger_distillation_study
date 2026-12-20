@@ -22,7 +22,7 @@ Yael_distillation/
 │   ├── README.md                      this file
 │   ├── Distillation_summary.ipynb     SHORT summary: tables + plots of every study (start here)
 │   ├── Distillation_results.ipynb     FULL log: every run, its command, explanation and results
-│   ├── Distillation_net_size_sweep.ipynb  Run 10: students of 4 sizes (417 to 1,441 parameters)
+│   ├── Distillation_net_size_sweep.ipynb  Run 10: students of 5 sizes (201 to 1,441 parameters)
 │   └── Distillation_Updates_TODO.ipynb  to-do list and notes from meetings
 └── code/
     ├── train_teacher.py, train_student.py, training.py, models.py, common.py   training (Magda's)
@@ -38,7 +38,7 @@ Yael_distillation/
         ├── seed_sweep/                8x4, alpha 0 and 0.5, 7 seeds (Run 6)
         ├── alpha_sweep/               8x4, alpha 0.25 / 0.75 / 1, 3 seeds (Run 7)
         ├── temp_sweep/                8x4, alpha 0.75, T 2 / 4, 3 seeds (Run 8)
-        ├── small_net/                 4x2 students, 3 seeds (Run 9)
+        ├── small_net/                 4x2 students, 3 seeds (Run 9, plus alpha = 1 for Run 10)
         └── net_size_sweep/            12x6, 16x8, 24x12 students, 3 seeds (Run 10)
 ```
 
@@ -77,7 +77,7 @@ All commands are run from `code/`. Each section of `Distillation_results.ipynb` 
 | 7 | α = 0.25, 0.75, 1, seeds 1, 42, 123 | same, `--out-dir run_full_data/alpha_sweep` | `alpha_sweep/` | `compare_alpha.py` |
 | 8 | T = 2, 4 at the α chosen in Run 7 (0.75) | same plus `--temperature T`, `--out-dir run_full_data/temp_sweep` | `temp_sweep/` | `compare_temp.py` |
 | 9 | 4x2 student: α = 0, 0.5, 0.75 (T = 1) and 0.75 (T = 2) | `--hidden 4 2 ... --out-dir run_full_data/small_net` | `small_net/` | `compare_seeds.py` + notebook plot |
-| 10 | Net-size sweep: 12x6, 16x8, 24x12 (649, 897, 1,441 parameters), α = 0, 0.5, 0.75, 1, seeds 1, 42, 123 | `run_net_size_sweep.py` (36 runs, skips finished ones) | `net_size_sweep/` | `Distillation_net_size_sweep.ipynb` |
+| 10 | Net-size sweep: 4x2, 8x4, 12x6, 16x8, 24x12 (201 to 1,441 parameters), α = 0, 0.5, 0.75, 1, seeds 1, 42, 123 | `run_net_size_sweep.py` (36 runs, skips finished ones), plus `--hidden 4 2 --alphas 1 --out-dir run_full_data/small_net` (3 runs; the other 4x2 and 8x4 runs are reused) | `net_size_sweep/`, `small_net/` | `Distillation_net_size_sweep.ipynb` |
 
 Run names are created automatically: `student_mlp8x4_baseline_s42`, `student_mlp8x4_from_mlp_a0.75_T2_s1`, and so on.
 
@@ -132,6 +132,7 @@ Test efficiency (%), with the paired gain vs the baseline in brackets. The teach
 | Run 7, α scan | 3 | 68.42 | α=0.75: 68.44 (+0.02) | α=0.5: 68.66 (+0.24) | 69.78 |
 | Run 8, α and T | 3 | 68.42 | α=0.75, T=2: 68.53 (+0.11) | α=0.5, T=1: 68.66 (+0.24) | 69.78 |
 | Run 9, 4x2 student | 3 | 67.48 | α=0.75, T=2: 67.36 (−0.12) | α=0.5, T=1: 67.61 (+0.13) | 69.78 |
+| Run 10, 4x2 (201 par.) | 3 | 67.48 | α=0.75: 67.57 (+0.09) | α=0.5: 67.61 (+0.13) | 69.78 |
 | Run 10, 12x6 (649 par.) | 3 | 68.68 | α=0.75: 69.04 (+0.36) | α=1: 69.15 (+0.47) | 69.78 |
 | Run 10, **16x8** (897 par.) | 3 | 69.09 | **α=0.75: 69.60 (+0.51 ± 0.18)** | same | 69.78 |
 | Run 10, 24x12 (1,441 par.) | 3 | 69.38 | α=0.75: 69.72 (+0.34 ± 0.16) | same | 69.78 |
@@ -141,7 +142,7 @@ Test efficiency (%), with the paired gain vs the baseline in brackets. The teach
 - The large +1.53 pp on the sample data was one seed. With 7 seeds on the full data it is +0.06 pp. On validation the sample-data gain was even negative.
 - The smaller 4x2 network does **not** gain more from the teacher. Halving the network costs about 0.9 pp, much more than any distillation gain.
 - The one consistent effect: every distilled setting gains about +0.3 to +0.8 pp at **40–60 GeV**, balanced by small losses at other pT values, because the background rate is fixed.
-- **Run 10: larger students gain more.** From 649 parameters up the gain is +0.3 to +0.5 pp, positive in every seed from 16x8 up. 16x8 gains most (+0.51 ± 0.18 pp, 74% of its gap to the teacher). The distilled 24x12 reaches 69.72%, almost the teacher's 69.78%. α = 0.75 is chosen on validation for every size. This is still only 3 seeds: confirm 16x8 with more seeds.
+- **Run 10: larger students gain more.** The small students (4x2, 8x4) gain about 0.1 pp or less. From 649 parameters up the gain is +0.3 to +0.5 pp, positive in every seed from 16x8 up. 16x8 gains most (+0.51 ± 0.18 pp, 74% of its gap to the teacher). The distilled 24x12 reaches 69.72%, almost the teacher's 69.78%. α = 0.75 is chosen on validation for every size. This is still only 3 seeds: confirm 16x8 with more seeds.
 
 ---
 

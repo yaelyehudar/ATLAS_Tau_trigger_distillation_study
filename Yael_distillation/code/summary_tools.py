@@ -380,7 +380,7 @@ def plot_params(df, settings_by_net, seeds=SEEDS3):
 
 
 # --------------------------------------------------------------------------- net-size sweep
-NETS = ["8x4", "12x6", "16x8", "24x12"]       # 8x4 from Runs 6-7, the others from net_size_sweep/
+NETS = ["4x2", "8x4", "12x6", "16x8", "24x12"]   # 4x2 from small_net/ (Run 9 + alpha 1), 8x4 from Runs 6-7, the others from net_size_sweep/
 NET_ALPHAS = [0.5, 0.75, 1.0]                 # distillation alphas trained for every network (T = 1)
 
 
