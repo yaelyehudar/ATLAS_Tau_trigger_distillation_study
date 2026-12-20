@@ -13,3 +13,64 @@
 [6/36] student_mlp12x6_from_mlp_a0.5_T1_s42
     done in 2.5 min. STUDENT test efficiency: 0.6861 (FPR 0.0050)
 [7/36] student_mlp12x6_from_mlp_a0.75_T1_s42
+    done in 2.5 min. STUDENT test efficiency: 0.6948 (FPR 0.0050)
+[8/36] student_mlp12x6_from_mlp_a1_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6903 (FPR 0.0050)
+[9/36] student_mlp12x6_baseline_s123
+    done in 6.5 min. STUDENT test efficiency: 0.6848 (FPR 0.0050)
+[10/36] student_mlp12x6_from_mlp_a0.5_T1_s123
+    done in 73.7 min. STUDENT test efficiency: 0.6912 (FPR 0.0050)
+[11/36] student_mlp12x6_from_mlp_a0.75_T1_s123
+    done in 2.5 min. STUDENT test efficiency: 0.6941 (FPR 0.0050)
+[12/36] student_mlp12x6_from_mlp_a1_T1_s123
+    done in 2.4 min. STUDENT test efficiency: 0.6934 (FPR 0.0050)
+[13/36] student_mlp16x8_baseline_s1
+    done in 2.1 min. STUDENT test efficiency: 0.6939 (FPR 0.0050)
+[14/36] student_mlp16x8_from_mlp_a0.5_T1_s1
+    done in 2.5 min. STUDENT test efficiency: 0.6948 (FPR 0.0050)
+[15/36] student_mlp16x8_from_mlp_a0.75_T1_s1
+    done in 2.4 min. STUDENT test efficiency: 0.6967 (FPR 0.0050)
+[16/36] student_mlp16x8_from_mlp_a1_T1_s1
+    done in 2.4 min. STUDENT test efficiency: 0.6943 (FPR 0.0050)
+[17/36] student_mlp16x8_baseline_s42
+    done in 2.0 min. STUDENT test efficiency: 0.6911 (FPR 0.0050)
+[18/36] student_mlp16x8_from_mlp_a0.5_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6932 (FPR 0.0050)
+[19/36] student_mlp16x8_from_mlp_a0.75_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6950 (FPR 0.0050)
+[20/36] student_mlp16x8_from_mlp_a1_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6954 (FPR 0.0050)
+[21/36] student_mlp16x8_baseline_s123
+    done in 2.1 min. STUDENT test efficiency: 0.6877 (FPR 0.0050)
+[22/36] student_mlp16x8_from_mlp_a0.5_T1_s123
+    done in 2.6 min. STUDENT test efficiency: 0.6952 (FPR 0.0050)
+[23/36] student_mlp16x8_from_mlp_a0.75_T1_s123
+    done in 2.4 min. STUDENT test efficiency: 0.6963 (FPR 0.0050)
+[24/36] student_mlp16x8_from_mlp_a1_T1_s123
+    done in 2.4 min. STUDENT test efficiency: 0.6927 (FPR 0.0050)
+[25/36] student_mlp24x12_baseline_s1
+    done in 2.1 min. STUDENT test efficiency: 0.6932 (FPR 0.0050)
+[26/36] student_mlp24x12_from_mlp_a0.5_T1_s1
+    done in 2.4 min. STUDENT test efficiency: 0.6944 (FPR 0.0050)
+[27/36] student_mlp24x12_from_mlp_a0.75_T1_s1
+    done in 2.4 min. STUDENT test efficiency: 0.6972 (FPR 0.0050)
+[28/36] student_mlp24x12_from_mlp_a1_T1_s1
+    done in 2.5 min. STUDENT test efficiency: 0.6933 (FPR 0.0050)
+[29/36] student_mlp24x12_baseline_s42
+    done in 2.0 min. STUDENT test efficiency: 0.6916 (FPR 0.0050)
+[30/36] student_mlp24x12_from_mlp_a0.5_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6937 (FPR 0.0050)
+[31/36] student_mlp24x12_from_mlp_a0.75_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6975 (FPR 0.0050)
+[32/36] student_mlp24x12_from_mlp_a1_T1_s42
+    done in 2.4 min. STUDENT test efficiency: 0.6970 (FPR 0.0050)
+[33/36] student_mlp24x12_baseline_s123
+    done in 2.0 min. STUDENT test efficiency: 0.6964 (FPR 0.0050)
+[34/36] student_mlp24x12_from_mlp_a0.5_T1_s123
+    done in 2.5 min. STUDENT test efficiency: 0.6971 (FPR 0.0050)
+[35/36] student_mlp24x12_from_mlp_a0.75_T1_s123
+    done in 2.4 min. STUDENT test efficiency: 0.6968 (FPR 0.0050)
+[36/36] student_mlp24x12_from_mlp_a1_T1_s123
+    done in 2.4 min. STUDENT test efficiency: 0.6967 (FPR 0.0050)
+
+All runs of the sweep are done.

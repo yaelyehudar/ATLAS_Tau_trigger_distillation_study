@@ -132,12 +132,16 @@ Test efficiency (%), with the paired gain vs the baseline in brackets. The teach
 | Run 7, α scan | 3 | 68.42 | α=0.75: 68.44 (+0.02) | α=0.5: 68.66 (+0.24) | 69.78 |
 | Run 8, α and T | 3 | 68.42 | α=0.75, T=2: 68.53 (+0.11) | α=0.5, T=1: 68.66 (+0.24) | 69.78 |
 | Run 9, 4x2 student | 3 | 67.48 | α=0.75, T=2: 67.36 (−0.12) | α=0.5, T=1: 67.61 (+0.13) | 69.78 |
+| Run 10, 12x6 (649 par.) | 3 | 68.68 | α=0.75: 69.04 (+0.36) | α=1: 69.15 (+0.47) | 69.78 |
+| Run 10, **16x8** (897 par.) | 3 | 69.09 | **α=0.75: 69.60 (+0.51 ± 0.18)** | same | 69.78 |
+| Run 10, 24x12 (1,441 par.) | 3 | 69.38 | α=0.75: 69.72 (+0.34 ± 0.16) | same | 69.78 |
 
 **Main conclusions:**
-- The teacher is about **1.3 pp** better than the 8x4 baseline on the full data. Distillation recovers at most about 0.1–0.2 pp of that, which is within the seed noise, for every α, T and network size tried.
+- The teacher is about **1.3 pp** better than the 8x4 baseline on the full data. Distillation recovers at most about 0.1–0.2 pp of that, which is within the seed noise, for every α and T tried on the 8x4 and 4x2 students (Runs 6–9). Larger students do better (Run 10).
 - The large +1.53 pp on the sample data was one seed. With 7 seeds on the full data it is +0.06 pp. On validation the sample-data gain was even negative.
 - The smaller 4x2 network does **not** gain more from the teacher. Halving the network costs about 0.9 pp, much more than any distillation gain.
 - The one consistent effect: every distilled setting gains about +0.3 to +0.8 pp at **40–60 GeV**, balanced by small losses at other pT values, because the background rate is fixed.
+- **Run 10: larger students gain more.** From 649 parameters up the gain is +0.3 to +0.5 pp, positive in every seed from 16x8 up. 16x8 gains most (+0.51 ± 0.18 pp, 74% of its gap to the teacher). The distilled 24x12 reaches 69.72%, almost the teacher's 69.78%. α = 0.75 is chosen on validation for every size. This is still only 3 seeds: confirm 16x8 with more seeds.
 
 ---
 
@@ -158,6 +162,7 @@ The question is whether a student between the 8x4 and the teacher size gains mor
 ## 8. Open questions and next steps
 
 - **Teacher seeds:** the teacher was trained once. `train_teacher.py` ties its starting weights to `--split-seed`, so an `--init-seed` option is needed first. More teacher seeds would give the teacher an error bar and show whether the results depend on this one teacher.
+- **Confirm Run 10:** train 16x8 (and 24x12) with α = 0 and 0.75 on the 7 seeds of Run 6.
 - **40–60 GeV effect:** confirm it with more seeds (for example the 7 seeds of Run 6) at the chosen α, deciding beforehand that this is the region being tested.
 - **T scan at α = 0.5:** not trained (6 runs), in case α = 0.5 is preferred.
 - **Other networks and teachers:** a stronger or richer-input teacher (`cnn_rich` and others in `models.py`), or Tomer's network.
