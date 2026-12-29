@@ -593,6 +593,46 @@ def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     plt.show()
 
 
+def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
+    """Test efficiency [%] vs network (number of parameters, log scale), one curve per model: student α=0,
+    α chosen on validation, α chosen on test; the networks trained alone like the teacher as points; the teacher
+    as a star and a dotted line; the baseline (TOB pT cut) as a dashed line below the axis break.
+    Error bars = std over seeds; the alpha chosen for each network is written next to its point."""
+    c = net_choices(df, networks, alphas, seeds)
+    t, tob = load_teacher()
+    x = c.params.values
+    fig = plt.figure(figsize=(9, 5.8), constrained_layout=True)
+    gs = fig.add_gridspec(1, 1)
+    ax, bot = _broken(fig, gs[0], tob["test"], f"{BASELINE}: {tob['test']:.2f}%")
+    series = [("student α=0", c.student, c["student std"], "o--", "tab:blue", 1.0, x),
+              ("α chosen on validation", c["validation: test"], c["validation: std"], "s-", "tab:green", 1.025, x),
+              ("α chosen on test (reference)", c["test: test"], c["test: std"], "s-", "tab:red", 1.05, x)]
+    has_alone = c.alone.notna()
+    if has_alone.any():
+        series.append(("trained alone like the teacher", c.alone[has_alone], c["alone std"][has_alone], "D",
+                       "tab:purple", 0.975, x[has_alone.values]))
+    for label, y, err, fmt, color, shift, xs in series:
+        ax.errorbar(xs * shift, y, err, fmt=fmt, capsize=4, color=color, ms=7, lw=1.8, label=label)
+    ax.axhline(t["test"], color="grey", ls=":", lw=2)
+    ax.plot([t["params"]], [t["test"]], "*", ms=18, color="black", label=f"{TEACHER} ({t['test']:.2f}%)")
+    for which, color, shift, dy in (("validation", "tab:green", 1.025, 7), ("test", "tab:red", 1.05, -12)):
+        for xi, yi, a in zip(x * shift, c[f"{which}: test"], c[f"{which}: alpha"]):
+            ax.annotate(f"α={a:g}", (xi, yi), textcoords="offset points", xytext=(5, dy), fontsize=7, color=color)
+    ticks = list(x) + [t["params"]]
+    labels = [f"{n}\n{p:,}" for n, p in zip(c.index, x)] + [f"32x16\n{t['params']:,}"]
+    for a in (ax, bot):
+        a.set_xscale("log")
+        a.set_xticks(ticks)
+        a.minorticks_off()
+    bot.set_xticklabels(labels, fontsize=8)
+    bot.set_xlabel("network, number of parameters (log scale)")
+    ax.set_ylabel("test efficiency [%]")
+    _baseline_axis(ax, tob["test"])
+    ax.set_title("Test efficiency vs network (mean ± std over seeds)")
+    ax.legend(fontsize=8, loc="lower right")
+    plt.show()
+
+
 def best_net(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     """Which network gains most from distillation (largest test gain vs its student α=0), for each way of
     choosing alpha. A gain counts as significant only if it is more than 2 standard errors above zero."""
