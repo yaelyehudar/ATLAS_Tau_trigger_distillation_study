@@ -3,7 +3,8 @@ Compare students SEED BY SEED (compare.py shows only the first seed of each grou
 
 For every student run in one folder (e.g. the Run 6 seed sweep) it shows how much
 the result depends on the initialization seed, and the PAIRED gain of each
-distilled student over the baseline student (alpha = 0) with the same seed.
+distilled student over the student alpha=0 (no teacher) with the same seed.
+Baseline = the TOB pT cut (no network).
 
 Reads   <runs-dir>/*/metrics.json and curves.npz
 Writes  <runs-dir>/seeds_table.csv          one row per run (validation + test)
@@ -64,12 +65,12 @@ def load_students(runs):
 
 def version(row):
     if row["alpha"] == 0:
-        return "baseline (alpha=0)"
+        return "student alpha=0"
     return f"from {row['teacher']}, alpha={row['alpha']:g}, T={row['temperature']:g}"
 
 
 def paired_gains(df):
-    """Gain of every distilled run over the baseline run of the same student and seed (in pp)."""
+    """Gain of every distilled run over the student alpha=0 run of the same network and seed (in pp)."""
     base = df[df.alpha == 0].set_index(["student", "seed"])
     cols = ["val_eff", "test_eff"] + [f"eff_{r}" for r in REGIONS]
     out = []
@@ -91,7 +92,7 @@ def plot_pt(df, curves, gains, teacher_dirs, out_file):
         c = np.load(teacher_dir / "curves.npz")
         if i == 0 and "tob_passed" in c:
             x, y, e = efficiency_vs_pt(c["tob_passed"], c["tob_truth_pt_gev"])
-            top.errorbar(x, y, e, fmt="s", color="black", ms=4, label="TOB pT baseline")
+            top.errorbar(x, y, e, fmt="s", color="black", ms=4, label="Baseline: TOB pT cut")
         x, y, _ = efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
         top.plot(x, y, ":", color="grey", lw=2, label=f"Teacher ({teacher_dir.name})")
 
@@ -111,7 +112,7 @@ def plot_pt(df, curves, gains, teacher_dirs, out_file):
         top.plot(mean.index, mean.values, "-", color=color, lw=2.2,
                  label=f"{student}, {ver}: mean of {len(group)} seeds (thin = each seed)")
 
-    # Lower panel: distilled - baseline, per seed (thin) and mean +- standard error
+    # Lower panel: distilled - student alpha=0, per seed (thin) and mean +- standard error
     for k, ((student, ver), group) in enumerate(groups):
         if group["alpha"].iloc[0] == 0:
             continue
@@ -137,7 +138,7 @@ def plot_pt(df, curves, gains, teacher_dirs, out_file):
     top.legend(fontsize=7, loc="lower right")
     top.set_title("Test set, 0.5% background-event FPR - every seed")
     bottom.axhline(0, color="black", lw=1)
-    bottom.set_ylabel("Distilled - baseline\nsame seed [pp]")
+    bottom.set_ylabel("Distilled - student alpha=0\nsame seed [pp]")
     bottom.set_xlabel("Truth tau pT [GeV]   (band = mean +- standard error over seeds)")
     fig.tight_layout()
     fig.savefig(out_file, dpi=150)
@@ -145,7 +146,7 @@ def plot_pt(df, curves, gains, teacher_dirs, out_file):
 
 
 def plot_global(df, gains, out_file):
-    versions = sorted(df["version"].unique(), key=lambda v: (not v.startswith("baseline"), v))
+    versions = sorted(df["version"].unique(), key=lambda v: (not v.startswith("student alpha=0"), v))
     seeds = sorted(df["seed"].unique())
     fig, (left, right) = plt.subplots(1, 2, figsize=(12, 4.5))
 
@@ -175,7 +176,7 @@ def plot_global(df, gains, out_file):
         right.axhline(0, color="black", lw=1)
         right.set_xticks(range(len(seeds)))
         right.set_xticklabels([f"seed {s}" for s in seeds])
-        right.set_ylabel("Test gain vs baseline, same seed [pp]")
+        right.set_ylabel("Test gain vs student alpha=0, same seed [pp]")
         right.set_title("Paired gain (dashed = mean, band = +- standard error)")
         right.legend(fontsize=7)
     fig.tight_layout()
@@ -216,7 +217,7 @@ def main():
         print(pct(spread).T.to_string())
         sg = gains[gains.student == student] if not gains.empty else gains
         if not sg.empty:
-            print("\nPaired gain vs baseline with the same seed [percentage points]:")
+            print("\nPaired gain vs student alpha=0 with the same seed [percentage points]:")
             print(sg.drop(columns="student").round(2).to_string(index=False))
             for ver, g in sg.groupby("version"):
                 n = len(g)

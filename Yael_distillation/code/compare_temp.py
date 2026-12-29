@@ -4,7 +4,8 @@ Compare distilled students trained with DIFFERENT TEMPERATURES T (Run 8).
 All distilled students use the same alpha (the one chosen in Run 7). Every
 student is compared, seed by seed, with:
 
-  * the baseline student (alpha = 0) of the same seed  -> does distillation help?
+  * the student alpha=0 (no teacher) of the same seed  -> does distillation help?
+  (baseline = the TOB pT cut, no network)
   * the T = 1 student of the same seed                 -> does a temperature help
                                                            beyond plain distillation?
 
@@ -42,7 +43,7 @@ REGIONS = ["25-32", "32-40", "40-60", "60-120"]
 EFF_COLS = ["val_eff", "test_eff"] + [f"eff_{r}" for r in REGIONS]
 LABELS = {"val_eff": "Validation", "test_eff": "Test (global)",
           **{f"eff_{r}": f"Test {r} GeV" for r in REGIONS}}
-BASE = "baseline"          # setting name of the alpha = 0 runs
+BASE = "student alpha=0"   # setting name of the alpha = 0 runs
 
 
 def to_path(d):
@@ -54,7 +55,7 @@ def setting_name(t):
 
 
 def load_students(run_dirs, alpha, seeds, student):
-    """Baseline runs (alpha = 0) and distilled runs with the given alpha, any T."""
+    """Student alpha=0 runs (no teacher) and distilled runs with the given alpha, any T."""
     rows, curves = [], {}
     for runs in run_dirs:
         for metrics_file in sorted(runs.glob("*/metrics.json")):
@@ -99,7 +100,7 @@ def order(settings):
 
 
 def complete_seeds(df):
-    """Keep only seeds that have the baseline and every T, so all are averaged over the same seeds."""
+    """Keep only seeds that have the student alpha=0 and every T, so all are averaged over the same seeds."""
     n = df["setting"].nunique()
     counts = df.groupby("seed")["setting"].nunique()
     full = counts[counts == n].index
@@ -144,7 +145,7 @@ def plot_vs_temp(df, summary, settings, best, out_file):
         top.errorbar(temps, s["mean"], s["std"], fmt="D-", color="black", lw=2, capsize=5,
                      label="mean +- std over seeds")
         top.axhline(summary[col].loc[BASE, "mean"], color="black", ls="--", lw=1.5,
-                    label="baseline alpha = 0 (dashed, mean)")
+                    label="student alpha = 0 (dashed, mean)")
         bottom.errorbar(temps, s["gain_vs_base"], s["gain_vs_base_se"], fmt="D-", color="black",
                         lw=2, capsize=5, label="mean +- standard error")
         bottom.axhline(0, color="grey", lw=1)
@@ -152,7 +153,7 @@ def plot_vs_temp(df, summary, settings, best, out_file):
             ax.axvline(float(best[2:]), color="tab:red", ls=":", lw=1.5)
         top.set_title(f"{LABELS[col]} efficiency" + ("  (used to choose T)" if col == "val_eff" else ""))
         top.set_ylabel("efficiency [%]")
-        bottom.set_ylabel("gain vs baseline (alpha = 0),\nsame seed [pp]")
+        bottom.set_ylabel("gain vs student alpha=0,\nsame seed [pp]")
         bottom.set_xlabel("temperature T")
         bottom.set_xticks(temps)
         top.legend(fontsize=7)
@@ -176,7 +177,7 @@ def plot_pt(df, curves, settings, teacher_dirs, best, out_file):
         c = np.load(teacher_dir / "curves.npz")
         if i == 0 and "tob_passed" in c:
             x, y, e = efficiency_vs_pt(c["tob_passed"], c["tob_truth_pt_gev"])
-            top.errorbar(x, y, e, fmt="s", color="grey", ms=3, label="TOB pT baseline")
+            top.errorbar(x, y, e, fmt="s", color="grey", ms=3, label="Baseline: TOB pT cut")
         x, y, _ = efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
         top.plot(x, y, ":", color="tab:green", lw=2, label=f"Teacher ({teacher_dir.name})")
 
@@ -184,7 +185,7 @@ def plot_pt(df, curves, settings, teacher_dirs, best, out_file):
     for s in settings:
         ys = [pd.Series(curves[(s, seed)][1], index=curves[(s, seed)][0]) for seed in seeds]
         curves_by[s] = pd.concat(ys, axis=1)
-        label = "baseline, alpha = 0" if s == BASE else s
+        label = "student alpha = 0" if s == BASE else s
         if s == best:
             label += "  <- chosen"
         top.plot(curves_by[s].index, curves_by[s].mean(axis=1), "-", color=color[s],
@@ -201,7 +202,7 @@ def plot_pt(df, curves, settings, teacher_dirs, best, out_file):
     top.legend(fontsize=7, loc="lower right")
     top.set_title("Test set, 0.5% background-event FPR")
     bottom.axhline(0, color="black", lw=1)
-    bottom.set_ylabel("T - baseline (alpha = 0),\nsame seed [pp]")
+    bottom.set_ylabel("T - student alpha=0,\nsame seed [pp]")
     bottom.set_xlabel("Truth tau pT [GeV]   (band = mean +- standard error, chosen T)")
     bottom.legend(fontsize=7, ncol=len(t_settings))
     fig.tight_layout()
@@ -223,7 +224,7 @@ def plot_region_gain(summary, settings, best, out_file):
     ax.axhline(0, color="black", lw=1)
     ax.set_xticks(range(len(cols)))
     ax.set_xticklabels([LABELS[c] for c in cols])
-    ax.set_ylabel("Test gain vs baseline (alpha = 0),\nsame seed [pp]")
+    ax.set_ylabel("Test gain vs student alpha=0,\nsame seed [pp]")
     ax.set_title("Paired gain per pT region (error bar = standard error over seeds)")
     ax.legend(fontsize=8)
     fig.tight_layout()
@@ -240,7 +241,7 @@ def main():
     p.add_argument("--alpha", type=float, required=True,
                    help="alpha of the distilled students (the one chosen in Run 7)")
     p.add_argument("--runs-dir", nargs="+", required=True,
-                   help="Folders with the runs: the alpha = 0 baseline, T = 1 and the new T values")
+                   help="Folders with the runs: the student alpha=0, T = 1 and the new T values")
     p.add_argument("--seeds", nargs="*", type=int, default=None,
                    help="Use only these seeds (default: all seeds that have every setting)")
     p.add_argument("--student", default=None, help="Hidden layers of the student to use, e.g. 8x4")
@@ -259,7 +260,7 @@ def main():
     if df.empty:
         raise SystemExit("No student runs found.")
     if BASE not in set(df["setting"]):
-        raise SystemExit("No alpha = 0 (baseline) runs found; add the folder that has them to --runs-dir.")
+        raise SystemExit("No alpha = 0 (student alpha=0) runs found; add the folder that has them to --runs-dir.")
     if (df["setting"] != BASE).sum() == 0:
         raise SystemExit(f"No distilled runs with alpha = {args.alpha:g} found.")
     df = complete_seeds(df)
@@ -285,7 +286,7 @@ def main():
     best = summary.loc[t_settings, ("val_eff", "mean")].idxmax()
     b = summary.loc[best, "val_eff"]
     print(f"\n-> T chosen on validation: {best[2:]} (mean {b['mean']:.2f}%, "
-          f"gain vs baseline {fmt_gain(b, 'vs_base')} pp"
+          f"gain vs student alpha=0 {fmt_gain(b, 'vs_base')} pp"
           + (f", gain vs T=1 {fmt_gain(b, 'vs_T1')} pp)" if has_t1 else ")"))
     if has_t1 and best != setting_name(1.0) and abs(b["gain_vs_T1"]) < 2 * b["gain_vs_T1_se"]:
         print("   Its validation gain over T = 1 is less than 2 standard errors: not clearly better than T = 1.")
@@ -293,7 +294,7 @@ def main():
     # 2. Test results
     print("\n=== 2. Test efficiency per seed ===")
     print(df.pivot_table(index="seed", columns="setting", values="test_eff")[settings].round(2).to_string())
-    print("\n=== 3. Test: mean over seeds and paired gain vs baseline (alpha = 0), per pT region ===")
+    print("\n=== 3. Test: mean over seeds and paired gain vs student alpha=0, per pT region ===")
     rows = []
     for s in settings:
         r = {"setting": s}
@@ -302,7 +303,7 @@ def main():
             r[LABELS[c]] = f"{m['mean']:.2f}" if s == BASE else f"{m['mean']:.2f} ({fmt_gain(m, 'vs_base')})"
         rows.append(r)
     print(pd.DataFrame(rows).set_index("setting").to_string())
-    print("   format: mean efficiency (gain vs baseline +- standard error)")
+    print("   format: mean efficiency (gain vs student alpha=0 +- standard error)")
     if has_t1:
         print("\n=== 3b. Test: paired gain vs T = 1 (does the temperature help beyond plain distillation?) ===")
         rows = []
@@ -319,7 +320,7 @@ def main():
     t = summary.loc[best, "test_eff"]
     print(f"\n=== 4. Chosen {best} on the test set ===")
     print(f"test efficiency {t['mean']:.2f}% +- {t['std']:.2f} (std over seeds), "
-          f"gain vs baseline {fmt_gain(t, 'vs_base')} pp "
+          f"gain vs student alpha=0 {fmt_gain(t, 'vs_base')} pp "
           f"(positive in {int(t['gain_vs_base_positive'])}/{len(seeds)} seeds)"
           + (f", gain vs T = 1 {fmt_gain(t, 'vs_T1')} pp" if has_t1 else ""))
 

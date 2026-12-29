@@ -5,7 +5,8 @@ compare.py shows one curve per group and only the first seed. This script
 compares the alpha values over the same seeds:
 
   * alpha is CHOSEN on the validation set (mean over seeds),
-  * every alpha is compared with the baseline (alpha = 0) of the SAME seed
+  * every alpha is compared with the student alpha=0 (no teacher) of the SAME seed
+  (baseline = the TOB pT cut, no network)
     (paired gain), globally and in each pT region,
   * the test set is reported for all alphas, and separately for the chosen one.
 
@@ -151,7 +152,7 @@ def plot_pt(df, curves, teacher_dirs, best_alpha, out_file):
         c = np.load(teacher_dir / "curves.npz")
         if i == 0 and "tob_passed" in c:
             x, y, e = efficiency_vs_pt(c["tob_passed"], c["tob_truth_pt_gev"])
-            top.errorbar(x, y, e, fmt="s", color="grey", ms=3, label="TOB pT baseline")
+            top.errorbar(x, y, e, fmt="s", color="grey", ms=3, label="Baseline: TOB pT cut")
         x, y, _ = efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
         top.plot(x, y, ":", color="tab:red", lw=2, label=f"Teacher ({teacher_dir.name})")
 
@@ -159,7 +160,7 @@ def plot_pt(df, curves, teacher_dirs, best_alpha, out_file):
     for a in alphas:
         ys = [pd.Series(curves[(a, s)][1], index=curves[(a, s)][0]) for s in seeds]
         mean_curve[a] = pd.concat(ys, axis=1)
-        label = "alpha = 0 (baseline)" if a == 0 else f"alpha = {a:g}"
+        label = "student alpha = 0" if a == 0 else f"alpha = {a:g}"
         if a == best_alpha:
             label += "  <- chosen"
         top.plot(mean_curve[a].index, mean_curve[a].mean(axis=1), "-", color=color[a],
@@ -178,7 +179,7 @@ def plot_pt(df, curves, teacher_dirs, best_alpha, out_file):
     top.legend(fontsize=7, loc="lower right")
     top.set_title("Test set, 0.5% background-event FPR")
     bottom.axhline(0, color="black", lw=1)
-    bottom.set_ylabel("alpha - baseline,\nsame seed [pp]")
+    bottom.set_ylabel("alpha - student alpha=0,\nsame seed [pp]")
     bottom.set_xlabel("Truth tau pT [GeV]   (band = mean +- standard error, chosen alpha)")
     fig.tight_layout()
     fig.savefig(out_file, dpi=150)
@@ -227,7 +228,7 @@ def main():
     if df.empty:
         raise SystemExit("No student runs found.")
     if 0.0 not in set(df["alpha"]):
-        raise SystemExit("No alpha = 0 (baseline) runs found; add the folder that has them to --runs-dir.")
+        raise SystemExit("No alpha = 0 (student alpha=0) runs found; add the folder that has them to --runs-dir.")
     df = complete_seeds(df)
     if df.empty:
         raise SystemExit("No seed has every alpha yet.")

@@ -1,5 +1,6 @@
 """
-STEP 3 - Compare teachers, baseline students and distilled students.
+STEP 3 - Compare teachers, students alpha=0 (no teacher) and distilled students.
+Baseline = the TOB pT cut (no network).
 
 Reads every run in runs/ and writes:
     runs/comparison.csv     one row per run
@@ -56,11 +57,11 @@ def load_runs():
         }
         row.update({f"eff_{r}": m["test_regions"][r] for r in REGIONS})
         rows.append(row)
-    # The TOB pT baseline is the same in every teacher folder; take the first.
+    # The baseline (TOB pT cut) is the same in every teacher folder; take the first.
     for tob_file in [d / "tob_baseline.json" for d in teacher_dirs()
                      if (d / "tob_baseline.json").is_file()][:1]:
         t = json.loads(tob_file.read_text())
-        row = {"run": "TOB pT baseline", "kind": "baseline", "model": "-", "teacher": "-",
+        row = {"run": "Baseline: TOB pT cut", "kind": "baseline", "model": "-", "teacher": "-",
                "test": "-", "params": 0,
                "global_eff": t["test_global_efficiency"], "fpr": t["test_achieved_fpr"]}
         row.update({f"eff_{r}": t["test_regions"][r] for r in REGIONS})
@@ -86,19 +87,19 @@ def plot(df):
         2, 1, figsize=(8, 7.5), sharex=True, gridspec_kw={"height_ratios": [3, 1.3]}
     )
 
-    # Baseline and teachers --------------------------------------------------
+    # Baseline (TOB pT cut) and teachers --------------------------------------------------
     for i, teacher_dir in enumerate(teacher_dirs()):
         c = np.load(teacher_dir / "curves.npz")
         if i == 0:
             x, y, e = efficiency_vs_pt(c["tob_passed"], c["tob_truth_pt_gev"])
-            top.errorbar(x, y, e, fmt="s", color="black", ms=4, label="TOB pT baseline")
+            top.errorbar(x, y, e, fmt="s", color="black", ms=4, label="Baseline: TOB pT cut")
         name = teacher_dir.name.replace("teacher_", "")
         x, y, e = efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
         top.errorbar(x, y, e, fmt=":", color="grey", lw=2 if i == 0 else 1.2,
                      label=f"Teacher {name} (test {TEST_OF.get(name, '?')})")
 
     # Students: one curve per group (first seed, to keep the plot readable).
-    # The lower panel compares each distilled student with the baseline
+    # The lower panel compares each distilled student with the student alpha=0
     # student (alpha = 0) of the SAME student model.
     students = df[df.kind == "student"].sort_values(["model", "params", "alpha", "teacher", "temperature", "seed"])
     baseline_curves = {}
@@ -109,7 +110,7 @@ def plot(df):
         c = np.load(RUNS / group.iloc[0]["run"] / "curves.npz")
         x, y, e = efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
         if alpha == 0:
-            label, style = f"Student {model}, baseline (no teacher)", "--"
+            label, style = f"Student {model}, alpha=0 (no teacher)", "--"
         else:
             label = (f"Student {model} from {teacher} (test {TEST_OF.get(teacher, '?')}), "
                      f"alpha={alpha:g}, T={temp:g}")
@@ -129,7 +130,7 @@ def plot(df):
     top.legend(fontsize=7, loc="lower right")
     top.set_title("Test set, 0.5% background-event FPR")
     bottom.axhline(0, color="black", lw=1)
-    bottom.set_ylabel("Distilled minus\nbaseline student")
+    bottom.set_ylabel("Distilled minus\nstudent alpha=0")
     bottom.set_xlabel("Truth tau pT [GeV]")
     fig.tight_layout()
     fig.savefig(RUNS / "efficiency_vs_pt.png", dpi=150)
