@@ -138,6 +138,10 @@ Test efficiency (%), with the paired gain vs the student α=0 in brackets. The t
 | Run 10, **16x8** (897 par.) | 3 | 69.09 | **α=0.75: 69.60 (+0.51 ± 0.18)** | same | 69.78 |
 | Run 10, 24x12 (1,441 par.) | 3 | 69.38 | α=0.75: 69.72 (+0.34 ± 0.16) | same | 69.78 |
 
+**Run 10: test efficiency vs network** (from 417 parameters up; mean ± std over 3 seeds). The distilled students (green: α chosen on validation, red: α chosen on test) are above the student α=0 (blue) for every size, and the distilled 24x12 almost reaches the teacher. Purple: networks trained alone like the teacher. The baseline (TOB pT cut) is the dashed line below the axis break. Made by `st.plot_net_efficiency` in `Distillation_net_size_sweep.ipynb`, which rewrites the file when run.
+
+![Test efficiency vs network](figures/net_size_efficiency.png)
+
 **Main conclusions:**
 - The teacher is about **1.3 pp** better than the 8x4 student α=0 on the full data. Distillation recovers at most about 0.1–0.2 pp of that, which is within the seed noise, for every α and T tried on the 8x4 and 4x2 students (Runs 6–9). Larger students do better (Run 10).
 - The large +1.53 pp on the sample data was one seed. With 7 seeds on the full data it is +0.06 pp. On validation the sample-data gain was even negative.

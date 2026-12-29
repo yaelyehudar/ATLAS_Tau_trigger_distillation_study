@@ -593,11 +593,12 @@ def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     plt.show()
 
 
-def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
+def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3, save=None):
     """Test efficiency [%] vs network (number of parameters, log scale), one curve per model: student α=0,
     α chosen on validation, α chosen on test; the networks trained alone like the teacher as points; the teacher
     as a star and a dotted line; the baseline (TOB pT cut) as a dashed line below the axis break.
-    Error bars = std over seeds; the alpha chosen for each network is written next to its point."""
+    Error bars = std over seeds; the alpha chosen for each network is written next to its point.
+    save = optional file name to also write the figure to (e.g. for the README)."""
     c = net_choices(df, networks, alphas, seeds)
     t, tob = load_teacher()
     x = c.params.values
@@ -630,6 +631,9 @@ def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     _baseline_axis(ax, tob["test"])
     ax.set_title("Test efficiency vs network (mean ± std over seeds)")
     ax.legend(fontsize=8, loc="lower right")
+    if save:
+        Path(save).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save, dpi=150)
     plt.show()
 
 
