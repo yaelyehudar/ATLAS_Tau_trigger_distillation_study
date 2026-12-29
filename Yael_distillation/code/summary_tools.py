@@ -27,6 +27,7 @@ Conventions
     +- (efficiency)       = std over the seeds
 """
 import json
+import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -283,6 +284,13 @@ def _curve(path):
     return efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
 
 
+def _labeler(settings):
+    """Plot labels: the temperature is written only if this plot has a setting with T != 1 (a plot where
+    the temperature was checked); otherwise ', T=1' is dropped from every label."""
+    show_T = any(s["T"] != 1 for s in settings)
+    return lambda s: s["label"] if show_T else re.sub(r", T=1(?![\d.])", "", s["label"])
+
+
 def _broken(fig, cell, y, label, ratio=(6, 1)):
     """Split one panel into a tall upper part (the networks) and a thin strip below a break that shows
     the baseline (TOB pT cut) as a dashed line at height y. Returns (top, bottom); bottom carries the x axis."""
@@ -323,6 +331,7 @@ def plot_pt(df, settings, seeds=SEEDS3, data="full", title=""):
     top.plot(tx, ty, ":", color="grey", lw=2.5, label=TEACHER)
     if len(tx) == len(bx):
         mid.plot(tx, ty - by, ":", color="grey", lw=2.5, label=TEACHER)
+    name = _labeler(settings)
     for s in sorted(settings, key=lambda s: s["alpha"] > 0):
         r = _runs(df, s, seeds, data)
         if r.empty:
@@ -331,7 +340,7 @@ def plot_pt(df, settings, seeds=SEEDS3, data="full", title=""):
         x = curves[0][0]
         y = 100 * np.mean([cv[1] for cv in curves], axis=0)
         style = "--" if s["alpha"] == 0 else "-"
-        line, = top.plot(x, y, style, lw=1.8, label=f"{s['label']} (mean of {len(r)})")
+        line, = top.plot(x, y, style, lw=1.8, label=f"{name(s)} (mean of {len(r)})")
         if len(x) == len(bx):
             mid.plot(x, y - by, style, color=line.get_color())
         if len(x) == len(tx):
@@ -357,7 +366,8 @@ def plot_seeds(df, settings, seeds=SEEDS7, data="full"):
     gs = fig.add_gridspec(1, 2)
     val_ax = fig.add_subplot(gs[0])
     test_ax, test_bot = _broken(fig, gs[1], tob["test"], f"{BASELINE}: {tob['test']:.2f}%")
-    labels = [s["label"].replace(", ", "\n", 1) for s in settings]
+    name = _labeler(settings)
+    labels = [name(s).replace(", ", "\n", 1) for s in settings]
     for ax, col, name in ((val_ax, "val", "Validation"), (test_ax, "test", "Test")):
         table = pd.DataFrame({i: _runs(df, s, seeds, data)[col] for i, s in enumerate(settings)})
         for seed, row in table.iterrows():
@@ -403,7 +413,8 @@ def plot_scan(df, values, key="alpha", fixed=None, seeds=SEEDS3, network="8x4", 
             ax.plot([v], [table[v].mean()], "*", ms=ms, color=color, label=f"chosen on {which}: {key}={v:g}")
         for s in extra or []:
             r = _runs(df, s, seeds)
-            ax.plot([s[key]], [r[col].mean()], "^", ms=9, color="tab:orange", label=s["label"])
+            label = s["label"] if key == "T" else _labeler(extra)(s)
+            ax.plot([s[key]], [r[col].mean()], "^", ms=9, color="tab:orange", label=label)
         ax.set_ylabel(f"{name} efficiency [%]")
         ax.set_title(name.capitalize())
     val_ax.set_xlabel(key)
@@ -418,11 +429,12 @@ def plot_params(df, settings_by_net, seeds=SEEDS3):
     t, tob = load_teacher()
     fig, ax = plt.subplots(figsize=(8, 4.5))
     by_label = {}
+    name = _labeler(settings_by_net)
     for s in settings_by_net:
         r = _runs(df, s, seeds)
         if r.empty:
             continue
-        key = s["label"].split(", ", 1)[1].split("  [")[0]
+        key = name(s).split(", ", 1)[1].split("  [")[0]
         by_label.setdefault(key, []).append((r.params.iloc[0], r.test.mean(), r.test.std()))
     for k, (key, pts) in enumerate(by_label.items()):
         pts = sorted(pts)
