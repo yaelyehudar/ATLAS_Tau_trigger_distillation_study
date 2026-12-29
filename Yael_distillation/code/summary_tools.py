@@ -283,6 +283,25 @@ def _curve(path):
     return efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
 
 
+def _broken(fig, cell, y, label, ratio=(6, 1)):
+    """Split one panel into a tall upper part (the networks) and a thin strip below a break that shows
+    the baseline (TOB pT cut) as a dashed line at height y. Returns (top, bottom); bottom carries the x axis."""
+    sub = cell.subgridspec(2, 1, height_ratios=ratio, hspace=0.05)
+    top = fig.add_subplot(sub[0])
+    bot = fig.add_subplot(sub[1], sharex=top)
+    bot.axhline(y, color="black", ls="--", lw=2)
+    bot.text(0.01, 0.78, label, transform=bot.transAxes, fontsize=7, va="center")
+    bot.set_ylim(y - 1, y + 1)
+    bot.set_yticks([y], [f"{y:.2f}"])
+    top.spines["bottom"].set_visible(False)
+    bot.spines["top"].set_visible(False)
+    top.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
+    kw = dict(marker=[(-1, -0.5), (1, 0.5)], markersize=10, linestyle="none", color="k", mec="k", mew=1, clip_on=False)
+    top.plot([0, 1], [0, 0], transform=top.transAxes, **kw)
+    bot.plot([0, 1], [1, 1], transform=bot.transAxes, **kw)
+    return top, bot
+
+
 def _baseline_axis(ax, tob_test):
     """Right-hand axis of a test-efficiency panel: the same values as efficiency minus the baseline (TOB pT cut).
     The baseline itself (about 58%) is far below the networks, so it is shown as this axis, not as a line."""
@@ -334,22 +353,25 @@ def plot_seeds(df, settings, seeds=SEEDS7, data="full"):
     """Validation (left) and test (right) efficiency per seed; one line per seed across the settings.
     Dotted line = teacher; dashed line = baseline (TOB pT cut, test only)."""
     t, tob = load_teacher(full=data == "full")
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=False)
+    fig = plt.figure(figsize=(12, 4.8), constrained_layout=True)
+    gs = fig.add_gridspec(1, 2)
+    val_ax = fig.add_subplot(gs[0])
+    test_ax, test_bot = _broken(fig, gs[1], tob["test"], f"{BASELINE}: {tob['test']:.2f}%")
     labels = [s["label"].replace(", ", "\n", 1) for s in settings]
-    for ax, col, name in ((axes[0], "val", "Validation"), (axes[1], "test", "Test")):
+    for ax, col, name in ((val_ax, "val", "Validation"), (test_ax, "test", "Test")):
         table = pd.DataFrame({i: _runs(df, s, seeds, data)[col] for i, s in enumerate(settings)})
         for seed, row in table.iterrows():
             ax.plot(range(len(settings)), row.values, "o-", alpha=0.6, label=f"seed {seed}")
         ax.errorbar(range(len(settings)), table.mean(), table.std() / np.sqrt(len(table)), fmt="D-",
                     color="black", lw=2.5, capsize=5, label="mean ± SE")
         ax.axhline(t[col], color="grey", ls=":", lw=2, label=f"{TEACHER}")
-        ax.set_xticks(range(len(settings)))
-        ax.set_xticklabels(labels, fontsize=8)
         ax.set_ylabel(f"{name.lower()} efficiency [%]")
         ax.set_title(name)
-    _baseline_axis(axes[1], tob["test"])
-    axes[1].legend(fontsize=7, ncol=2)
-    fig.tight_layout()
+    for ax in (val_ax, test_bot):
+        ax.set_xticks(range(len(settings)))
+        ax.set_xticklabels(labels, fontsize=8)
+    _baseline_axis(test_ax, tob["test"])
+    test_ax.legend(fontsize=7, ncol=2)
     plt.show()
 
 
@@ -361,8 +383,11 @@ def plot_scan(df, values, key="alpha", fixed=None, seeds=SEEDS3, network="8x4", 
     t, tob = load_teacher()
     base = _runs(df, S(0, network=network), seeds)
     best, _ = choose(df, values, key, fixed, seeds, network)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2))
-    for ax, col, name in ((axes[0], "val", "validation"), (axes[1], "test", "test")):
+    fig = plt.figure(figsize=(12, 4.8), constrained_layout=True)
+    gs = fig.add_gridspec(1, 2)
+    val_ax = fig.add_subplot(gs[0])
+    test_ax, test_bot = _broken(fig, gs[1], tob["test"], f"{BASELINE}: {tob['test']:.2f}%")
+    for ax, col, name in ((val_ax, "val", "validation"), (test_ax, "test", "test")):
         table = {}
         for v in values:
             p = {"alpha": fixed.get("alpha", 0), "T": fixed.get("T", 1), key: v}
@@ -379,12 +404,12 @@ def plot_scan(df, values, key="alpha", fixed=None, seeds=SEEDS3, network="8x4", 
         for s in extra or []:
             r = _runs(df, s, seeds)
             ax.plot([s[key]], [r[col].mean()], "^", ms=9, color="tab:orange", label=s["label"])
-        ax.set_xlabel(key)
         ax.set_ylabel(f"{name} efficiency [%]")
         ax.set_title(name.capitalize())
-    _baseline_axis(axes[1], tob["test"])
-    axes[1].legend(fontsize=7)
-    fig.tight_layout()
+    val_ax.set_xlabel(key)
+    test_bot.set_xlabel(key)
+    _baseline_axis(test_ax, tob["test"])
+    test_ax.legend(fontsize=7)
     plt.show()
 
 
@@ -529,7 +554,10 @@ def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     c = net_choices(df, networks, alphas, seeds)
     t, tob = load_teacher()
     x = c.params.values
-    fig, (left, right) = plt.subplots(1, 2, figsize=(13.5, 4.8))
+    fig = plt.figure(figsize=(13.5, 5.2), constrained_layout=True)
+    gs = fig.add_gridspec(1, 2)
+    left, left_bot = _broken(fig, gs[0], 0.0, f"{BASELINE}: {tob['test']:.2f}% (= 0)")
+    right = fig.add_subplot(gs[1])
     series = [("student α=0", c.student, c["student std"], "o--", "tab:blue", 1.0, x),
               ("α chosen on validation", c["validation: test"], c["validation: std"], "s-", "tab:green", 1.025, x),
               ("α chosen on test (reference)", c["test: test"], c["test: std"], "s-", "tab:red", 1.05, x)]
@@ -549,18 +577,19 @@ def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     sec.set_ylabel("test efficiency [%]")
     ticks = list(x) + [t["params"]]
     labels = [f"{n}\n{p:,}" for n, p in zip(c.index, x)] + [f"32x16\n{t['params']:,}"]
-    for ax in (left, right):
+    for ax in (left, left_bot, right):
         ax.set_xscale("log")
         ax.set_xticks(ticks)
         ax.minorticks_off()
+    for ax in (left_bot, right):
         ax.set_xticklabels(labels, fontsize=8)
         ax.set_xlabel("network, number of parameters (log scale)")
-        ax.legend(fontsize=7)
+    left.legend(fontsize=7)
+    right.legend(fontsize=7)
     left.set_ylabel(f"minus baseline (TOB pT cut, {tob['test']:.2f}%) [pp]")
     left.set_title("Improvement over the baseline (TOB pT cut)")
     right.set_ylabel(f"minus teacher ({t['test']:.2f}%) [pp]")
     right.set_title("Difference to the teacher (0 = as good as the teacher)")
-    fig.tight_layout()
     plt.show()
 
 
