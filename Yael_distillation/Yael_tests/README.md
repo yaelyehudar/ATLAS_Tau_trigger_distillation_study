@@ -54,7 +54,8 @@ Each run folder holds `metrics.json` (settings, validation history, test efficie
 |---|---|
 | Student | MLP on 46 inputs (45 core cells + EM2 fraction). 8x4 = **417 parameters**; 4x2 = 201. |
 | Teacher | MLP 32x16, **2,049 parameters**, same inputs (`--teacher mlp`) |
-| Loss | `(1-α)·BCE(student, label) + α·T²·BCE(student/T, teacher/T)`. α = 0 is the **baseline** (no teacher). |
+| Loss | `(1-α)·BCE(student, label) + α·T²·BCE(student/T, teacher/T)`. α = 0 is the **student α=0** (trained alone, no teacher). |
+| Baseline | The **TOB pT cut**: no network, only a cut on the TOB pT (58.04% on the full data, 57.06% on the sample). Every result is also given relative to it and to the teacher. |
 | Split | 70 / 10 / 20 by event, `--split-seed 42`. Teacher and students use the same split. |
 | Seeds | `--init-seed` sets the student's starting weights. The same seeds are used for every setting. |
 | Metric | **Efficiency** = fraction of true taus kept when the cut lets through **0.5% of background events** (an event fires if ≥ 2 objects pass). Also given per truth-pT region: 25–32, 32–40, 40–60, 60–120 GeV. |
@@ -68,7 +69,7 @@ All commands are run from `code/`. Each section of `Distillation_results.ipynb` 
 
 | Run | What | Training | Output | Compared with |
 |---|---|---|---|---|
-| 1 | 8x4 baseline, sample data | `train_student.py --hidden 8 4 --alpha 0 --init-seed 42 --sample` | `runs/` | – |
+| 1 | 8x4 student α=0, sample data | `train_student.py --hidden 8 4 --alpha 0 --init-seed 42 --sample` | `runs/` | – |
 | 2 | Teacher, sample data | `train_teacher.py --model mlp --sample --epochs 20` | `runs/teacher_mlp` | – |
 | 3 | 8x4 distilled, α=0.5, sample data | `train_student.py --hidden 8 4 --alpha 0.5 --teacher mlp --init-seed 42 --sample` | `runs/` | `compare.py` |
 | 4 | Seeds 1–3 on the sample (10 epochs) | `distillation_example.py` | printed only, not saved | – |
@@ -79,7 +80,7 @@ All commands are run from `code/`. Each section of `Distillation_results.ipynb` 
 | 9 | 4x2 student: α = 0, 0.5, 0.75 (T = 1) and 0.75 (T = 2) | `--hidden 4 2 ... --out-dir run_full_data/small_net` | `small_net/` | `compare_seeds.py` + notebook plot |
 | 10 | Net-size sweep: 4x2, 8x4, 12x6, 16x8, 24x12 (201 to 1,441 parameters), α = 0, 0.5, 0.75, 1, seeds 1, 42, 123 | `run_net_size_sweep.py` (36 runs, skips finished ones), plus `--hidden 4 2 --alphas 1 --out-dir run_full_data/small_net` (3 runs; the other 4x2 and 8x4 runs are reused) | `net_size_sweep/`, `small_net/` | `Distillation_net_size_sweep.ipynb` |
 
-Run names are created automatically: `student_mlp8x4_baseline_s42`, `student_mlp8x4_from_mlp_a0.75_T2_s1`, and so on.
+Run names are created automatically (a run folder called `..._baseline_...` is a student α=0): `student_mlp8x4_baseline_s42`, `student_mlp8x4_from_mlp_a0.75_T2_s1`, and so on.
 
 **Differences from the PDF instructions:**
 - The full data is given with `--data-dir`, not `TAU_DATA`.
@@ -100,10 +101,10 @@ Run names are created automatically: `student_mlp8x4_baseline_s42`, `student_mlp
 These matter, because the effects are small (a few tenths of a percent):
 
 1. **Choose on validation, report test.** α and T are chosen by the mean *validation* efficiency over the seeds. Choosing on test makes the result look better than it is. The summary notebook also shows the choice on test, marked as "for reference".
-2. **Paired gain.** The gain is the distilled student minus the baseline **with the same seed**, which removes part of the seed noise. It is reported as mean ± standard error (std / √n_seeds), with the number of seeds where it is positive.
+2. **Paired gain.** The gain is the distilled student minus the student α=0 **with the same seed**, which removes part of the seed noise. It is reported as mean ± standard error (std / √n_seeds), with the number of seeds where it is positive.
 3. **Same seeds for every setting.** Never pick seeds after seeing the results.
 4. **pp** = percentage points (68.5% → 68.7% is +0.2 pp).
-5. **Seed noise is large.** The 8x4 baseline varies by ±0.4 pp between seeds and the 4x2 by up to ±1 pp. With 3 seeds, a gain below about 0.2–0.3 pp cannot be resolved.
+5. **Seed noise is large.** The 8x4 student α=0 varies by ±0.4 pp between seeds and the 4x2 by up to ±1 pp. With 3 seeds, a gain below about 0.2–0.3 pp cannot be resolved.
 
 ---
 
@@ -114,8 +115,8 @@ These matter, because the effects are small (a few tenths of a percent):
 | `compare.py --runs-dir F --teacher-dir run_full_data/teacher_mlp` | One table and one efficiency-vs-pT plot for a folder. Shows only the **first seed** of each setting. |
 | `compare_seeds.py --runs-dir F --teacher-dir ...` | Every seed, spread over the seeds, paired gain per pT region. Writes `seeds_*.csv` and `seeds_*.png`. |
 | `compare_alpha.py --runs-dir F1 F2 ... --seeds 1 42 123 --out-dir F` | Combines folders, chooses α on validation, gain per α and per region. Writes `alpha_*.csv` and `alpha_*.png`. |
-| `compare_temp.py --alpha 0.75 --runs-dir F1 F2 F3 --seeds 1 42 123 --out-dir F` | The same for T: gain vs the baseline and vs T = 1. Writes `temp_*.csv` and `temp_*.png`. |
-| `summary_tools.py` (imported by the summary notebook) | `compare_table`, `region_table`, `choose`, `best_settings`, `summary_table`, `plot_pt`, `plot_seeds`, `plot_scan`, `plot_params`. Every table has the teacher and the baseline in it, with validation and test shown separately. |
+| `compare_temp.py --alpha 0.75 --runs-dir F1 F2 F3 --seeds 1 42 123 --out-dir F` | The same for T: gain vs the student α=0 and vs T = 1. Writes `temp_*.csv` and `temp_*.png`. |
+| `summary_tools.py` (imported by the summary notebook) | `compare_table`, `region_table`, `choose`, `best_settings`, `summary_table`, `plot_pt`, `plot_seeds`, `plot_scan`, `plot_params`. Every table starts with the baseline (TOB pT cut) and the teacher, and gives each model's difference to both, with validation and test shown separately. |
 
 **To add a new study**, train the runs into a new folder `run_full_data/<name>/` with `--out-dir`. Then add a part to `Distillation_summary.ipynb` that calls `st.compare_table(df, [S(0), S(alpha, T, network)])` and similar. `load_students()` finds every run under `run_full_data/` automatically.
 
@@ -123,9 +124,9 @@ These matter, because the effects are small (a few tenths of a percent):
 
 ## 6. Results so far
 
-Test efficiency (%), with the paired gain vs the baseline in brackets. The teacher was trained once.
+Test efficiency (%), with the paired gain vs the student α=0 in brackets. The teacher was trained once. The baseline (TOB pT cut) is 58.04% on the full data (57.06% on the sample), so every network is about 9–12 pp above it.
 
-| Study | Seeds | Baseline | Chosen on validation | Chosen on test (reference) | Teacher |
+| Study | Seeds | Student α=0 | Chosen on validation | Chosen on test (reference) | Teacher |
 |---|---:|---:|---|---|---:|
 | Runs 1–3, sample data | 1 | 67.74 | α=0.5: 69.27 (+1.53) | same | 69.73 |
 | Run 6, full data | 7 | 68.49 | α=0.5: 68.55 (+0.06 ± 0.09) | same | 69.78 |
@@ -138,11 +139,11 @@ Test efficiency (%), with the paired gain vs the baseline in brackets. The teach
 | Run 10, 24x12 (1,441 par.) | 3 | 69.38 | α=0.75: 69.72 (+0.34 ± 0.16) | same | 69.78 |
 
 **Main conclusions:**
-- The teacher is about **1.3 pp** better than the 8x4 baseline on the full data. Distillation recovers at most about 0.1–0.2 pp of that, which is within the seed noise, for every α and T tried on the 8x4 and 4x2 students (Runs 6–9). Larger students do better (Run 10).
+- The teacher is about **1.3 pp** better than the 8x4 student α=0 on the full data. Distillation recovers at most about 0.1–0.2 pp of that, which is within the seed noise, for every α and T tried on the 8x4 and 4x2 students (Runs 6–9). Larger students do better (Run 10).
 - The large +1.53 pp on the sample data was one seed. With 7 seeds on the full data it is +0.06 pp. On validation the sample-data gain was even negative.
 - The smaller 4x2 network does **not** gain more from the teacher. Halving the network costs about 0.9 pp, much more than any distillation gain.
 - The one consistent effect: every distilled setting gains about +0.3 to +0.8 pp at **40–60 GeV**, balanced by small losses at other pT values, because the background rate is fixed.
-- **Run 10: larger students gain more.** The small students (4x2, 8x4) gain about 0.1 pp or less. From 649 parameters up the gain is +0.3 to +0.5 pp, positive in every seed from 16x8 up. 16x8 gains most (+0.51 ± 0.18 pp, 74% of its gap to the teacher). The distilled 24x12 reaches 69.72%, almost the teacher's 69.78%. α = 0.75 is chosen on validation for every size. This is still only 3 seeds: confirm 16x8 with more seeds.
+- **Run 10: larger students gain more.** The small students (4x2, 8x4) gain about 0.1 pp or less. From 649 parameters up the gain is +0.3 to +0.5 pp, positive in every seed from 16x8 up. 16x8 gains most (+0.51 ± 0.18 pp, 74% of its gap to the teacher). The distilled 24x12 reaches 69.72%, almost the teacher's 69.78%. α = 0.75 is chosen on validation for every size. Networks of the same size trained alone like the teacher (batch 1,024) are no better than the student α=0 (16x8: 69.05%, 24x12: 69.03%), so the distilled students beat them by +0.55 and +0.69 pp. This is still only 3 seeds: confirm 16x8 with more seeds.
 
 ---
 
@@ -158,7 +159,7 @@ Test efficiency (%), with the paired gain vs the baseline in brackets. The teach
 
 ### Run 10: net-size sweep
 
-The question is whether a student between the 8x4 and the teacher size gains more from distillation. For **each network, α is chosen from that network's own runs**, once on validation and once on test (for reference). Unlike Runs 8–9, the 8x4 choice is not reused, because the best α can depend on size. Every network is compared with its own baseline and with the teacher. The gain is also given as **gap closed** = gain ÷ (teacher − baseline), so networks whose baseline is already close to the teacher are not penalised. The best network is the one with the largest gain, and it counts only if that gain is more than 2 SE above zero. Notebook: [`Distillation_net_size_sweep.ipynb`](Distillation_net_size_sweep.ipynb).
+The question is whether a student between the 8x4 and the teacher size gains more from distillation. For **each network, α is chosen from that network's own runs**, once on validation and once on test (for reference). Unlike Runs 8–9, the 8x4 choice is not reused, because the best α can depend on size. Every network is compared with the baseline (TOB pT cut), its own student α=0 and the teacher. The gain is also given as **gap closed** = gain ÷ (teacher − student α=0), so networks whose student α=0 is already close to the teacher are not penalised. 16x8 and 24x12 are also trained **alone like the teacher** (α = 0, batch size 1,024 as in `train_teacher.py`, run names `student_mlp16x8_teacher_recipe_s*`), to compare the distilled students with regular networks of the same size: `run_net_size_sweep.py --teacher-recipe --hidden 16 8`. The best network is the one with the largest gain, and it counts only if that gain is more than 2 SE above zero. Notebook: [`Distillation_net_size_sweep.ipynb`](Distillation_net_size_sweep.ipynb).
 
 ## 8. Open questions and next steps
 
