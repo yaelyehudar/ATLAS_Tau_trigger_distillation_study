@@ -283,6 +283,13 @@ def _curve(path):
     return efficiency_vs_pt(c["passed"], c["truth_pt_gev"])
 
 
+def _baseline_axis(ax, tob_test):
+    """Right-hand axis of a test-efficiency panel: the same values as efficiency minus the baseline (TOB pT cut).
+    The baseline itself (about 58%) is far below the networks, so it is shown as this axis, not as a line."""
+    sec = ax.secondary_yaxis("right", functions=(lambda v: v - tob_test, lambda v: v + tob_test))
+    sec.set_ylabel(f"minus baseline (TOB pT cut, {tob_test:.2f}%) [pp]")
+
+
 def plot_pt(df, settings, seeds=SEEDS3, data="full", title=""):
     """Top: efficiency vs truth pT (mean over seeds) of the baseline (TOB pT cut), the teacher and each setting.
     Middle: each model minus the baseline. Bottom: each model minus the teacher."""
@@ -339,7 +346,8 @@ def plot_seeds(df, settings, seeds=SEEDS7, data="full"):
         ax.set_xticks(range(len(settings)))
         ax.set_xticklabels(labels, fontsize=8)
         ax.set_ylabel(f"{name.lower()} efficiency [%]")
-        ax.set_title(name + (f"  (baseline, TOB pT cut: {tob['test']:.2f}%)" if col == "test" else ""))
+        ax.set_title(name)
+    _baseline_axis(axes[1], tob["test"])
     axes[1].legend(fontsize=7, ncol=2)
     fig.tight_layout()
     plt.show()
@@ -373,7 +381,8 @@ def plot_scan(df, values, key="alpha", fixed=None, seeds=SEEDS3, network="8x4", 
             ax.plot([s[key]], [r[col].mean()], "^", ms=9, color="tab:orange", label=s["label"])
         ax.set_xlabel(key)
         ax.set_ylabel(f"{name} efficiency [%]")
-        ax.set_title(name.capitalize() + (f"  (baseline, TOB pT cut: {tob['test']:.2f}%)" if col == "test" else ""))
+        ax.set_title(name.capitalize())
+    _baseline_axis(axes[1], tob["test"])
     axes[1].legend(fontsize=7)
     fig.tight_layout()
     plt.show()
