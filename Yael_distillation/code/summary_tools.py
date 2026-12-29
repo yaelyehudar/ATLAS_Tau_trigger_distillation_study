@@ -549,8 +549,8 @@ def alone_vs_distilled_table(df, networks=("16x8", "24x12"), alphas=NET_ALPHAS, 
 def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     """Left: test efficiency minus the baseline (TOB pT cut) vs number of parameters; the right axis shows the
     efficiency itself. Right: test efficiency minus the teacher (0 = as good as the teacher).
-    Models: student α=0, both alpha choices, the network trained alone like the teacher (if trained),
-    and the teacher. Error bars = std over seeds."""
+    Models: student α=0, both alpha choices and the teacher. Error bars = std over seeds.
+    (The networks trained alone like the teacher are only in alone_vs_distilled_table.)"""
     c = net_choices(df, networks, alphas, seeds)
     t, tob = load_teacher()
     x = c.params.values
@@ -561,10 +561,6 @@ def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     series = [("student α=0", c.student, c["student std"], "o--", "tab:blue", 1.0, x),
               ("α chosen on validation", c["validation: test"], c["validation: std"], "s-", "tab:green", 1.025, x),
               ("α chosen on test (reference)", c["test: test"], c["test: std"], "s-", "tab:red", 1.05, x)]
-    has_alone = c.alone.notna()
-    if has_alone.any():
-        series.append(("trained alone like the teacher", c.alone[has_alone], c["alone std"][has_alone], "D",
-                       "tab:purple", 0.975, x[has_alone.values]))
     for ax, ref, ref_name in ((left, tob["test"], "baseline"), (right, t["test"], "teacher")):
         for label, y, err, fmt, color, shift, xs in series:
             ax.errorbar(xs * shift, y - ref, err, fmt=fmt, capsize=4, color=color, ms=7, label=label)
@@ -595,7 +591,7 @@ def plot_net_sweep(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
 
 def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3, save=None):
     """Test efficiency [%] vs network (number of parameters, log scale), one curve per model: student α=0,
-    α chosen on validation, α chosen on test; the networks trained alone like the teacher as points; the teacher
+    α chosen on validation, α chosen on test; the teacher
     as a star and a dotted line; the baseline (TOB pT cut) as a dashed line below the axis break.
     Error bars = std over seeds; the alpha chosen for each network is written next to its point.
     save = optional file name to also write the figure to (e.g. for the README)."""
@@ -608,10 +604,6 @@ def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3, save
     series = [("student α=0", c.student, c["student std"], "o--", "tab:blue", 1.0, x),
               ("α chosen on validation", c["validation: test"], c["validation: std"], "s-", "tab:green", 1.025, x),
               ("α chosen on test (reference)", c["test: test"], c["test: std"], "s-", "tab:red", 1.05, x)]
-    has_alone = c.alone.notna()
-    if has_alone.any():
-        series.append(("trained alone like the teacher", c.alone[has_alone], c["alone std"][has_alone], "D",
-                       "tab:purple", 0.975, x[has_alone.values]))
     for label, y, err, fmt, color, shift, xs in series:
         ax.errorbar(xs * shift, y, err, fmt=fmt, capsize=4, color=color, ms=7, lw=1.8, label=label)
     ax.axhline(t["test"], color="grey", ls=":", lw=2)

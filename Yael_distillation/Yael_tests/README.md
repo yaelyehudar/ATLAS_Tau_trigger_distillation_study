@@ -138,7 +138,7 @@ Test efficiency (%), with the paired gain vs the student α=0 in brackets. The t
 | Run 10, **16x8** (897 par.) | 3 | 69.09 | **α=0.75: 69.60 (+0.51 ± 0.18)** | same | 69.78 |
 | Run 10, 24x12 (1,441 par.) | 3 | 69.38 | α=0.75: 69.72 (+0.34 ± 0.16) | same | 69.78 |
 
-**Run 10: test efficiency vs network** (from 417 parameters up; mean ± std over 3 seeds). The distilled students (green: α chosen on validation, red: α chosen on test) are above the student α=0 (blue) for every size, and the distilled 24x12 almost reaches the teacher. Purple: networks trained alone like the teacher. The baseline (TOB pT cut) is the dashed line below the axis break. Made by `st.plot_net_efficiency` in `Distillation_net_size_sweep.ipynb`, which rewrites the file when run.
+**Run 10: test efficiency vs network** (from 417 parameters up; mean ± std over 3 seeds). The distilled students (green: α chosen on validation, red: α chosen on test) are above the student α=0 (blue) for every size, and the distilled 24x12 almost reaches the teacher. The baseline (TOB pT cut) is the dashed line below the axis break. Made by `st.plot_net_efficiency` in `Distillation_net_size_sweep.ipynb`, which rewrites the file when run.
 
 ![Test efficiency vs network](figures/net_size_efficiency.png)
 
