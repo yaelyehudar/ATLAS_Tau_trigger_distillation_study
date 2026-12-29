@@ -641,6 +641,75 @@ def plot_net_efficiency(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3, save
     plt.show()
 
 
+def plot_net_gain(df, ref="baseline", networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3, save=None):
+    """Test gain over a reference vs network (number of parameters, log scale): student α=0, and the distilled
+    student with α chosen on validation and on test. Error bars = standard error over seeds.
+    ref = "baseline": minus the TOB pT cut; the baseline (0) is the dashed line below the axis break and the
+                      grey line is teacher minus baseline.
+    ref = "teacher":  minus the teacher; the grey line at 0 = as good as the teacher.
+    ref = "student":  minus the student α=0 of the same network and seed (paired) = the gain from distillation;
+                      the blue line at 0 is the student α=0 and the grey line is teacher minus student α=0.
+    The alpha chosen for each network is written next to its point.
+    save = optional file name to also write the figure to."""
+    if ref not in ("baseline", "teacher", "student"):
+        raise ValueError(f"ref must be 'baseline', 'teacher' or 'student', not {ref!r}")
+    c = net_choices(df, networks, alphas, seeds)
+    t, tob = load_teacher()
+    x = c.params.values
+    ticks = list(x) + [t["params"]]
+    fig = plt.figure(figsize=(9, 5.8), constrained_layout=True)
+    cell = fig.add_gridspec(1, 1)[0]
+    if ref == "baseline":
+        zero, name, unit = tob["test"], "baseline (TOB pT cut)", f", {tob['test']:.2f}% [pp]"
+        ax, bot = _broken(fig, cell, 0.0, f"{BASELINE}: {zero:.2f}% (= 0)")
+        axes = (ax, bot)
+        teacher_label = f"teacher − baseline ({t['test'] - zero:+.2f} pp)"
+    else:
+        ax = bot = fig.add_subplot(cell)
+        axes = (ax,)
+        if ref == "teacher":
+            zero, name, unit = t["test"], "teacher (32x16)", f", {t['test']:.2f}% [pp]"
+            teacher_label = f"{TEACHER} ({zero:.2f}% = 0)"
+        else:
+            zero, name, unit = c.student, "student α=0", ", same seed [pp]"   # one reference per network
+            teacher_label = "teacher − student α=0 (gain needed to reach the teacher)"
+    if ref == "student":
+        diff = (t["test"] - zero).values
+        ax.plot(x, diff, "o:", color="grey", ms=7, lw=2, label=teacher_label)
+        ax.axhline(0, color="tab:blue", ls="--", lw=1.8, label="student α=0 (= 0)")
+    else:
+        diff = np.full(len(x), t["test"] - zero)
+        ax.plot(ticks, [t["test"] - zero] * len(ticks), "o:", color="grey", ms=7, lw=2, label=teacher_label)
+        student_se = [_se(_runs(df, S(0, network=n), seeds).test) for n in c.index]
+        ax.errorbar(x, c.student - zero, student_se, fmt="o--", capsize=4, color="tab:blue", ms=7, lw=1.8,
+                    label="student α=0: gain ± SE")
+    for which, label, color, shift, dx, dy, ha in (
+            ("validation", "α chosen on validation: gain ± SE", "tab:green", 1.025, -6, 6, "right"),
+            ("test", "α chosen on test (reference): gain ± SE", "tab:red", 1.05, 6, -12, "left")):
+        gain = c[f"{which}: test"] - zero
+        err = c[f"{which}: gain se" if ref == "student" else f"{which}: se"]     # paired SE vs the student α=0
+        ax.errorbar(x * shift, gain, err, fmt="s-", capsize=4, color=color, ms=7, lw=1.8,
+                    label=label)
+        for xi, yi, a, d in zip(x * shift, gain, c[f"{which}: alpha"], diff):
+            off = -14 if d - yi < 0.1 else dy          # next to the teacher line: write below the point
+            ax.annotate(f"α={a:g}", (xi, yi), textcoords="offset points", xytext=(dx, off), ha=ha,
+                        fontsize=7, color=color)
+    for a in axes:
+        a.set_xscale("log")
+        a.set_xticks(ticks)
+        a.minorticks_off()
+        a.set_xlim(x[0] * 0.9, t["params"] * 1.05)
+    bot.set_xticklabels([f"{n}\n{p:,}" for n, p in zip(c.index, x)] + [f"32x16\n{t['params']:,}"], fontsize=8)
+    bot.set_xlabel("network, number of parameters (log scale)")
+    ax.set_ylabel(f"test gain vs {name}{unit}")
+    ax.set_title(f"Test gain vs {name}, by network size")
+    ax.legend(fontsize=8, loc="upper right" if ref == "student" else "lower right")
+    if save:
+        Path(save).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(save, dpi=150)
+    plt.show()
+
+
 def best_net(df, networks=NETS, alphas=NET_ALPHAS, seeds=SEEDS3):
     """Which network gains most from distillation (largest test gain vs its student α=0), for each way of
     choosing alpha. A gain counts as significant only if it is more than 2 standard errors above zero."""
